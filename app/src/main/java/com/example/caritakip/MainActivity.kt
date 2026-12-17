@@ -159,17 +159,26 @@ class MainActivity : Activity() {
     }
 
     private fun customerDialog(c: Customer) {
-        val options = arrayOf("Satış / borç ekle","Ödeme al","Hesap hareketlerini gör","WhatsApp ile hesap paylaş")
-        AlertDialog.Builder(this).setTitle(c.name)
-            .setMessage("Toplam satış: ${money(c.total)}\nÖdenen: ${money(c.paid)}\nKalan: ${money(c.balance)}")
-            .setItems(options) { _, which ->
-                when(which) {
-                    0 -> saleDialog(c)
-                    1 -> paymentDialog(c)
-                    2 -> historyDialog(c)
-                    3 -> shareCustomer(c)
-                }
-            }.setNegativeButton("Kapat",null).show()
+        // Android AlertDialog'da setMessage() ve setItems() birlikte kullanıldığında
+        // işlem listesi görünmeyebiliyor. Özeti ve seçenekleri tek özel görünümde göster.
+        lateinit var dialog: AlertDialog
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(4), dp(20), dp(8))
+            addView(text("Toplam satış: ${money(c.total)}", 16f, true))
+            addView(text("Ödenen: ${money(c.paid)}", 15f))
+            addView(text("Kalan bakiye: ${money(c.balance)}", 17f, true))
+            addView(button("+ Satış / borç ekle") { dialog.dismiss(); saleDialog(c) })
+            addView(button("Ödeme al") { dialog.dismiss(); paymentDialog(c) })
+            addView(button("Hesap hareketlerini gör") { dialog.dismiss(); historyDialog(c) })
+            addView(button("WhatsApp ile hesap paylaş") { dialog.dismiss(); shareCustomer(c) })
+        }
+        dialog = AlertDialog.Builder(this)
+            .setTitle(c.name)
+            .setView(box)
+            .setNegativeButton("Kapat", null)
+            .create()
+        dialog.show()
     }
 
     private fun saleDialog(c: Customer) {
